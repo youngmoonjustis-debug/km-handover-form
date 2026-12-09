@@ -45,6 +45,14 @@
 </style>
 </head>
 <body>
+<div id="codepage" style="display:none">
+  <h1>コードを入れる</h1>
+  <p class="sub">お客様に届いた 6 桁の数字を入れてください。6 桁そろうと自動で送ります。</p>
+  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"
+         style="font-size:34px; letter-spacing:10px; text-align:center; padding:16px;">
+  <div class="err" id="e_code"></div>
+</div>
+<div id="formpage">
   <h1>引き継ぎの依頼</h1>
   <p class="sub">種類を選び、欄を入れて「送る」を押してください。お客様にコードが届きます。</p>
 
@@ -79,6 +87,7 @@
 
   <button id="send">送る</button>
 
+</div>
 <script>
   const tg = window.Telegram && Telegram.WebApp;
   const $ = (id) => document.getElementById(id);
@@ -132,14 +141,29 @@
   }
   ['cust', 'mail', 'fid', 'work', 'price'].forEach((id) => $(id).addEventListener('input', () => check(false)));
 
+  // ★12-10 本人「送信したらコード入力のフォームに移動する」：?mode=code はコードだけの頁
+  const codeMode = new URLSearchParams(location.search).get('mode') === 'code';
+  function sendCode() {
+    const c = $('code').value.replace(/\D/g, '');
+    if (c.length !== 6) { $('e_code').textContent = '6 桁の数字で入れてください'; return; }
+    if (tg) tg.sendData(JSON.stringify({ kind: 'code', code: c }));
+  }
+  if (codeMode) {
+    $('formpage').style.display = 'none'; $('codepage').style.display = 'block';
+    $('code').addEventListener('input', () => {
+      $('code').value = $('code').value.replace(/\D/g, '').slice(0, 6); $('e_code').textContent = '';
+      if ($('code').value.length === 6) sendCode();
+    });
+    setTimeout(() => $('code').focus(), 300);
+  }
   if (tg && tg.platform && tg.platform !== 'unknown') {
     tg.ready(); tg.expand();
-    tg.MainButton.setText('送る');
+    tg.MainButton.setText(codeMode ? 'コードを送る' : '送る');
     tg.MainButton.show();
-    tg.MainButton.onClick(submit);
+    tg.MainButton.onClick(codeMode ? sendCode : submit);
   } else {
     $('send').style.display = 'block';
-    $('send').onclick = submit;
+    $('send').onclick = codeMode ? sendCode : submit;
   }
 </script>
 </body>
