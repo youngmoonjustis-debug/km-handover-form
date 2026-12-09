@@ -37,7 +37,11 @@
 </head>
 <body>
   <h1>引き継ぎの依頼</h1>
-  <p class="sub">3 つを入れて「送る」を押してください。お客様にコードが届きます。</p>
+  <p class="sub">4 つを入れて「送る」を押してください。お客様にコードが届きます。</p>
+
+  <label for="cust">お客様の名前<span class="hint">シートの「お客様」に入ります</span></label>
+  <input id="cust" type="text" autocomplete="off" placeholder="例：りっぺ">
+  <div class="err" id="e_cust"></div>
 
   <label for="mail">メール<span class="hint">お客様の mixi M</span></label>
   <input id="mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example@mail.com">
@@ -47,7 +51,7 @@
   <input id="fid" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789012">
   <div class="err" id="e_fid"></div>
 
-  <label for="work">依頼内容<span class="hint">お客様の名前も書けばシートに入ります</span></label>
+  <label for="work">依頼内容</label>
   <textarea id="work" placeholder="例：フィロ運極　りっぺ様"></textarea>
   <div class="chips" id="chips"></div>
   <div class="err" id="e_work"></div>
@@ -66,6 +70,7 @@
 
   function values() {
     return {
+      cust: $('cust').value.trim(),
       mail: $('mail').value.trim(),
       fid: $('fid').value.replace(/\D/g, ''),
       work: $('work').value.trim().replace(/\s+/g, ' '),
@@ -74,20 +79,21 @@
   function check(show) {
     const v = values();
     const e = {
+      cust: v.cust ? '' : 'お客様の名前を入れてください',
       mail: /^[\w.+\-]+@[\w\-]+(\.[\w\-]+)+$/.test(v.mail) ? '' : 'メールの形になっていません',
       fid: (v.fid.length >= 9 && v.fid.length <= 12) ? '' : '数字 9〜12 桁で入れてください',
       work: v.work ? '' : '依頼内容を入れてください',
     };
     if (show) for (const k in e) $('e_' + k).textContent = e[k];
     else for (const k in e) if (!e[k]) $('e_' + k).textContent = '';
-    return !e.mail && !e.fid && !e.work;
+    return !e.cust && !e.mail && !e.fid && !e.work;
   }
   function submit() {
     if (!check(true)) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
     const v = values();
-    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', mail: v.mail, fid: v.fid, work: v.work }));
+    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', cust: v.cust, mail: v.mail, fid: v.fid, work: v.work }));
   }
-  ['mail', 'fid', 'work'].forEach((id) => $(id).addEventListener('input', () => check(false)));
+  ['cust', 'mail', 'fid', 'work'].forEach((id) => $(id).addEventListener('input', () => check(false)));
 
   if (tg && tg.platform && tg.platform !== 'unknown') {
     tg.ready(); tg.expand();
