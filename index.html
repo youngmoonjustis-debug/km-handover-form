@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>引き継ぎの依頼</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; padding: 16px 16px 96px;
+    font-family: -apple-system, "Hiragino Sans", sans-serif;
+    background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #111);
+  }
+  h1 { font-size: 20px; margin: 4px 0 4px; }
+  p.sub { margin: 0 0 18px; font-size: 14px; color: var(--tg-theme-hint-color, #888); }
+  label { display: block; font-weight: 600; font-size: 15px; margin: 18px 0 6px; }
+  .hint { font-weight: 400; font-size: 13px; color: var(--tg-theme-hint-color, #888); margin-left: 6px; }
+  input, textarea {
+    width: 100%; box-sizing: border-box; font-size: 17px; padding: 12px;
+    border-radius: 10px; border: 1.5px solid var(--tg-theme-hint-color, #ccc);
+    background: var(--tg-theme-secondary-bg-color, #f4f4f4); color: inherit; outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--tg-theme-button-color, #2a8bf2); }
+  textarea { min-height: 84px; resize: vertical; }
+  .err { color: #e5484d; font-size: 13px; min-height: 18px; margin-top: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    font-size: 14px; padding: 7px 12px; border-radius: 16px; border: none;
+    background: var(--tg-theme-secondary-bg-color, #eee); color: var(--tg-theme-link-color, #2a8bf2);
+  }
+  #send {
+    display: none; width: 100%; margin-top: 26px; font-size: 17px; padding: 14px; border: none; border-radius: 12px;
+    background: var(--tg-theme-button-color, #2a8bf2); color: var(--tg-theme-button-text-color, #fff);
+  }
+</style>
+</head>
+<body>
+  <h1>引き継ぎの依頼</h1>
+  <p class="sub">3 つを入れて「送る」を押してください。お客様にコードが届きます。</p>
+
+  <label for="mail">メール<span class="hint">お客様の mixi M</span></label>
+  <input id="mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example@mail.com">
+  <div class="err" id="e_mail"></div>
+
+  <label for="fid">フレンドID<span class="hint">数字 9〜12 桁</span></label>
+  <input id="fid" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789012">
+  <div class="err" id="e_fid"></div>
+
+  <label for="work">依頼内容<span class="hint">お客様の名前も書けばシートに入ります</span></label>
+  <textarea id="work" placeholder="例：フィロ運極　りっぺ様"></textarea>
+  <div class="chips" id="chips"></div>
+  <div class="err" id="e_work"></div>
+
+  <button id="send">送る</button>
+
+<script>
+  const tg = window.Telegram && Telegram.WebApp;
+  const $ = (id) => document.getElementById(id);
+  ['フィロ運極', 'テンリン', 'チェル', '歴戦', '星墓', 'ララバイ'].forEach((w) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = '＋' + w;
+    b.onclick = () => { const t = $('work'); t.value = (t.value ? t.value.trim() + '・' : '') + w; check(); };
+    $('chips').appendChild(b);
+  });
+
+  function values() {
+    return {
+      mail: $('mail').value.trim(),
+      fid: $('fid').value.replace(/\D/g, ''),
+      work: $('work').value.trim().replace(/\s+/g, ' '),
+    };
+  }
+  function check(show) {
+    const v = values();
+    const e = {
+      mail: /^[\w.+\-]+@[\w\-]+(\.[\w\-]+)+$/.test(v.mail) ? '' : 'メールの形になっていません',
+      fid: (v.fid.length >= 9 && v.fid.length <= 12) ? '' : '数字 9〜12 桁で入れてください',
+      work: v.work ? '' : '依頼内容を入れてください',
+    };
+    if (show) for (const k in e) $('e_' + k).textContent = e[k];
+    else for (const k in e) if (!e[k]) $('e_' + k).textContent = '';
+    return !e.mail && !e.fid && !e.work;
+  }
+  function submit() {
+    if (!check(true)) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
+    const v = values();
+    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', mail: v.mail, fid: v.fid, work: v.work }));
+  }
+  ['mail', 'fid', 'work'].forEach((id) => $(id).addEventListener('input', () => check(false)));
+
+  if (tg && tg.platform && tg.platform !== 'unknown') {
+    tg.ready(); tg.expand();
+    tg.MainButton.setText('送る');
+    tg.MainButton.show();
+    tg.MainButton.onClick(submit);
+  } else {
+    $('send').style.display = 'block';
+    $('send').onclick = submit;
+  }
+</script>
+</body>
+</html>
