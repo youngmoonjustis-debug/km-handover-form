@@ -29,6 +29,15 @@
     font-size: 14px; padding: 7px 12px; border-radius: 16px; border: none;
     background: var(--tg-theme-secondary-bg-color, #eee); color: var(--tg-theme-link-color, #2a8bf2);
   }
+  .seg { display: flex; flex-direction: column; gap: 8px; }
+  .seg button {
+    font-size: 16px; padding: 13px; border-radius: 10px; text-align: left;
+    border: 1.5px solid var(--tg-theme-hint-color, #ccc);
+    background: var(--tg-theme-secondary-bg-color, #f4f4f4); color: inherit;
+  }
+  .seg button.on { border-color: var(--tg-theme-button-color, #2a8bf2); background: var(--tg-theme-button-color, #2a8bf2); color: var(--tg-theme-button-text-color, #fff); font-weight: 600; }
+  .yen { display: flex; align-items: center; gap: 8px; }
+  .yen span { font-size: 17px; }
   #send {
     display: none; width: 100%; margin-top: 26px; font-size: 17px; padding: 14px; border: none; border-radius: 12px;
     background: var(--tg-theme-button-color, #2a8bf2); color: var(--tg-theme-button-text-color, #fff);
@@ -37,7 +46,15 @@
 </head>
 <body>
   <h1>引き継ぎの依頼</h1>
-  <p class="sub">4 つを入れて「送る」を押してください。お客様にコードが届きます。</p>
+  <p class="sub">種類を選び、欄を入れて「送る」を押してください。お客様にコードが届きます。</p>
+
+  <label>依頼の種類</label>
+  <div class="seg" id="seg">
+    <button type="button" data-v="代行依頼">代行依頼</button>
+    <button type="button" data-v="初期垢引き継ぎ">初期垢引き継ぎ</button>
+    <button type="button" data-v="使用アカウント引き継ぎ">使用アカウント引き継ぎ</button>
+  </div>
+  <div class="err" id="e_type"></div>
 
   <label for="cust">お客様の名前<span class="hint">シートの「お客様」に入ります</span></label>
   <input id="cust" type="text" autocomplete="off" placeholder="例：りっぺ">
@@ -51,7 +68,11 @@
   <input id="fid" type="text" inputmode="numeric" autocomplete="off" placeholder="123456789012">
   <div class="err" id="e_fid"></div>
 
-  <label for="work">依頼内容</label>
+  <label for="price">依頼金額<span class="hint">円・数字だけ</span></label>
+  <div class="yen"><input id="price" type="text" inputmode="numeric" autocomplete="off" placeholder="6500"><span>円</span></div>
+  <div class="err" id="e_price"></div>
+
+  <label for="work">依頼内容<span class="hint" id="work_hint"></span></label>
   <textarea id="work" placeholder="例：フィロ運極　りっぺ様"></textarea>
   <div class="chips" id="chips"></div>
   <div class="err" id="e_work"></div>
@@ -68,8 +89,22 @@
     $('chips').appendChild(b);
   });
 
+  let type = '';
+  document.querySelectorAll('#seg button').forEach((b) => {
+    b.onclick = () => {
+      type = b.dataset.v;
+      document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', x === b));
+      const daiko = type === '代行依頼';
+      $('chips').style.display = daiko ? 'flex' : 'none';
+      $('work_hint').textContent = daiko ? '' : '任意';
+      check(false);
+    };
+  });
+
   function values() {
     return {
+      type: type,
+      price: $('price').value.replace(/\D/g, ''),
       cust: $('cust').value.trim(),
       mail: $('mail').value.trim(),
       fid: $('fid').value.replace(/\D/g, ''),
@@ -82,18 +117,20 @@
       cust: v.cust ? '' : 'お客様の名前を入れてください',
       mail: /^[\w.+\-]+@[\w\-]+(\.[\w\-]+)+$/.test(v.mail) ? '' : 'メールの形になっていません',
       fid: (v.fid.length >= 9 && v.fid.length <= 12) ? '' : '数字 9〜12 桁で入れてください',
-      work: v.work ? '' : '依頼内容を入れてください',
+      work: (v.work || type !== '代行依頼') ? '' : '依頼内容を入れてください',
+      type: type ? '' : '種類を選んでください',
+      price: v.price ? '' : '金額を数字で入れてください',
     };
     if (show) for (const k in e) $('e_' + k).textContent = e[k];
     else for (const k in e) if (!e[k]) $('e_' + k).textContent = '';
-    return !e.cust && !e.mail && !e.fid && !e.work;
+    return Object.values(e).every((x) => !x);
   }
   function submit() {
     if (!check(true)) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
     const v = values();
-    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', cust: v.cust, mail: v.mail, fid: v.fid, work: v.work }));
+    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', type: v.type, price: v.price, cust: v.cust, mail: v.mail, fid: v.fid, work: v.work }));
   }
-  ['cust', 'mail', 'fid', 'work'].forEach((id) => $(id).addEventListener('input', () => check(false)));
+  ['cust', 'mail', 'fid', 'work', 'price'].forEach((id) => $(id).addEventListener('input', () => check(false)));
 
   if (tg && tg.platform && tg.platform !== 'unknown') {
     tg.ready(); tg.expand();
