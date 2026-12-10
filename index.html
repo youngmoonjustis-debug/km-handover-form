@@ -64,6 +64,17 @@
   </div>
   <div class="err" id="e_type"></div>
 
+  <div id="philobox" style="display:none">
+    <label>フィロソフィア<span class="hint">選ぶと金額が入ります</span></label>
+    <div class="seg" id="philo">
+      <button type="button" data-v="1降臨" data-p="4000" data-w="フィロ1降臨">1降臨（4,000円）</button>
+      <button type="button" data-v="2降臨" data-p="6500" data-w="フィロ2降臨（運極）">2降臨・運極（6,500円）</button>
+      <button type="button" data-v="タイムシフト" data-p="2500" data-w="フィロ タイムシフト">タイムシフト（2,500円）</button>
+      <button type="button" data-v="なし" data-p="" data-w="">フィロ以外の依頼</button>
+    </div>
+    <div class="err" id="e_philo"></div>
+  </div>
+
   <label for="cust">お客様の名前<span class="hint">シートの「お客様」に入ります</span></label>
   <input id="cust" type="text" autocomplete="off" placeholder="例：りっぺ">
   <div class="err" id="e_cust"></div>
@@ -105,7 +116,21 @@
       document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', x === b));
       const daiko = type === '代行依頼';
       $('chips').style.display = daiko ? 'flex' : 'none';
+      $('philobox').style.display = daiko ? 'block' : 'none';
       $('work_hint').textContent = daiko ? '' : '任意';
+      check(false);
+    };
+  });
+
+  // ★12-10 本人「フィロは 1降臨・2降臨・タイムシフトで値段が違うから選べるように」。値段は daiko_price_table.json（philo_one・philo_luck・philo_ts）
+  let philo = '', autoPrice = '', autoWork = '';
+  document.querySelectorAll('#philo button').forEach((b) => {
+    b.onclick = () => {
+      philo = b.dataset.v;
+      document.querySelectorAll('#philo button').forEach((x) => x.classList.toggle('on', x === b));
+      const pr = $('price'), wk = $('work');
+      if (!pr.value || pr.value === autoPrice) { pr.value = b.dataset.p; autoPrice = b.dataset.p; }
+      if (!wk.value || wk.value === autoWork) { wk.value = b.dataset.w; autoWork = b.dataset.w; }
       check(false);
     };
   });
@@ -113,6 +138,7 @@
   function values() {
     return {
       type: type,
+      philo: type === '代行依頼' ? philo : '',
       price: $('price').value.replace(/\D/g, ''),
       cust: $('cust').value.trim(),
       mail: $('mail').value.trim(),
@@ -128,6 +154,7 @@
       fid: (v.fid.length >= 9 && v.fid.length <= 12) ? '' : '数字 9〜12 桁で入れてください',
       work: (v.work || type !== '代行依頼') ? '' : '依頼内容を入れてください',
       type: type ? '' : '種類を選んでください',
+      philo: (type !== '代行依頼' || philo) ? '' : 'フィロの依頼か、フィロ以外かを選んでください',
       price: v.price ? '' : '金額を数字で入れてください',
     };
     if (show) for (const k in e) $('e_' + k).textContent = e[k];
@@ -137,7 +164,7 @@
   function submit() {
     if (!check(true)) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
     const v = values();
-    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', type: v.type, price: v.price, cust: v.cust, mail: v.mail, fid: v.fid, work: v.work }));
+    if (tg) tg.sendData(JSON.stringify({ kind: 'handover', type: v.type, philo: v.philo, price: v.price, cust: v.cust, mail: v.mail, fid: v.fid, work: v.work }));
   }
   ['cust', 'mail', 'fid', 'work', 'price'].forEach((id) => $(id).addEventListener('input', () => check(false)));
 
