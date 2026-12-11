@@ -125,6 +125,18 @@
 
   // ★12-10 本人「フィロは 1降臨・2降臨・タイムシフトで値段が違うから選べるように」。★12-11 本人「降臨分のみ・TSのみを追加…1降臨フル周回って名称に」「降臨分のみは1降臨3000円」。値段は daiko_price_table.json（philo_one・philo_luck・philo_ts）
   let philo = '', autoPrice = '', autoWork = '';
+  // ★12-11 本人「その形で作って」：ボットがその人の値段表の額を ?p=1降臨フル,2降臨フル,降臨のみ,TSのみ で渡す。来なければ今の額のまま
+  (function () {
+    const pp = (new URLSearchParams(location.search).get('p') || '').split(',');
+    const keys = ['1降臨フル', '2降臨フル', '降臨のみ', 'TSのみ'];
+    keys.forEach((k, i) => {
+      const n = parseInt(pp[i], 10);
+      const b = document.querySelector('#philo button[data-v="' + k + '"]');
+      if (!b || !(n > 0)) return;
+      b.dataset.p = String(n);
+      b.textContent = b.textContent.replace(/（[0-9,]+円）/, '（' + n.toLocaleString('ja-JP') + '円）');
+    });
+  })();
   document.querySelectorAll('#philo button').forEach((b) => {
     b.onclick = () => {
       philo = b.dataset.v;
